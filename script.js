@@ -220,7 +220,7 @@ async function callGemini(apiKey, prompt) {
    * Example Gemini API request (this exact pattern is used below):
    *
    * const response = await fetch(
-   *   `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${API_KEY}`,
+   *   `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${API_KEY}`,
    *   {
    *     method: 'POST',
    *     headers: { 'Content-Type': 'application/json' },
@@ -232,7 +232,7 @@ async function callGemini(apiKey, prompt) {
    * );
    */
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
 
   const body = {
     contents: [
