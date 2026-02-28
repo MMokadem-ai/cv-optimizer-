@@ -1,6 +1,7 @@
 /* ============================================
    CVForge — script.js
-   Gemini API Integration + App Logic
+   Groq API Integration (Free) + App Logic
+   Model: llama-3.3-70b-versatile
 ============================================ */
 
 // ── State ──────────────────────────────────
@@ -29,7 +30,7 @@ function toggleKeyVisibility() {
   }
 }
 
-// ── Drag & Drop ─────────────────────────────
+// ── Drag and Drop ───────────────────────────
 function handleDragOver(e) {
   e.preventDefault();
   document.getElementById('dropzone').classList.add('drag-over');
@@ -48,7 +49,7 @@ function handleFileSelect(e) {
   if (file) processFile(file);
 }
 
-// ── PDF Processing (via PDF.js CDN) ─────────
+// ── PDF Processing ───────────────────────────
 function processFile(file) {
   if (file.type !== 'application/pdf') {
     showError('Please upload a PDF file.');
@@ -61,34 +62,30 @@ function processFile(file) {
 
   const status = document.getElementById('file-status');
   status.classList.remove('hidden');
-  status.textContent = '⏳ Reading PDF…';
+  status.textContent = 'Reading PDF...';
+  status.style.color = '';
 
   const reader = new FileReader();
   reader.onload = async (e) => {
     try {
-      // Load PDF.js dynamically
       if (!window.pdfjsLib) {
         await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
         window.pdfjsLib.GlobalWorkerOptions.workerSrc =
           'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
       }
-
       const typedArray = new Uint8Array(e.target.result);
       const pdf = await pdfjsLib.getDocument({ data: typedArray }).promise;
       let fullText = '';
-
       for (let i = 1; i <= pdf.numPages; i++) {
         const page = await pdf.getPage(i);
         const content = await page.getTextContent();
-        const pageText = content.items.map(item => item.str).join(' ');
-        fullText += pageText + '\n';
+        fullText += content.items.map(item => item.str).join(' ') + '\n';
       }
-
       pdfText = fullText.trim();
-      status.textContent = `✓ ${file.name} — ${pdf.numPages} page(s) extracted`;
+      status.textContent = file.name + ' — ' + pdf.numPages + ' page(s) extracted';
       status.style.color = 'var(--green)';
     } catch (err) {
-      status.textContent = '✕ Failed to read PDF. Try pasting the text instead.';
+      status.textContent = 'Failed to read PDF. Try pasting the text instead.';
       status.style.color = 'var(--red)';
       console.error('PDF error:', err);
     }
@@ -106,69 +103,36 @@ function loadScript(src) {
   });
 }
 
-// ── Build the Gemini Prompt ──────────────────
+// ── Build Prompt ─────────────────────────────
 function buildPrompt(cv, jobDesc) {
-  return `You are a professional CV optimization assistant and career coach.
-
-STRICT RULES — you must follow these without exception:
-1. Do NOT fabricate any experience, skills, certifications, job titles, dates, or education that is not already present in the original CV.
-2. Do NOT invent new achievements, metrics, or responsibilities.
-3. Only RESTRUCTURE, REWORD, CLARIFY, and HIGHLIGHT content that already exists in the CV.
-4. Align terminology and phrasing with the job description keywords where truthful to do so.
-5. Improve formatting and readability for ATS (Applicant Tracking Systems).
-6. Do NOT make any claims or guarantees about job success.
-7. Keep all content factual and verifiable from the original CV.
-
-[JOB DESCRIPTION]
-${jobDesc}
-
-[ORIGINAL CV]
-${cv}
-
-Please provide your response in EXACTLY this format with these exact section headers:
-
-===KEYWORD_ANALYSIS_START===
-List the top 10-15 keywords/skills from the job description.
-Then list which of those keywords are PRESENT in the original CV (mark as MATCHED).
-Then list which are MISSING from the CV (mark as MISSING).
-Format each line as: KEYWORD | MATCHED or MISSING
-===KEYWORD_ANALYSIS_END===
-
-===OPTIMIZED_CV_START===
-[Write the full ATS-optimized CV here. Use clean plain-text formatting suitable for ATS systems. Use these section headers: PROFESSIONAL SUMMARY, WORK EXPERIENCE, EDUCATION, SKILLS, and any other relevant sections present in the original. Do not use tables. Use clear bullet points with - prefix.]
-===OPTIMIZED_CV_END===
-
-===COVER_LETTER_START===
-[Write a professional, tailored cover letter. Start with "Dear Hiring Team," (or use the company name from the job description if available). 3-4 paragraphs. First: express interest and highlight fit. Second: connect specific experience from the CV to key job requirements. Third: show enthusiasm for the company/role. Close professionally. Sign off as "[Your Name]" since we do not know the applicant's name. Keep it under 400 words.]
-===COVER_LETTER_END===`;
+  return 'You are a professional CV optimization assistant and career coach.\n\nSTRICT RULES:\n1. Do NOT fabricate any experience, skills, certifications, job titles, dates, or education not already in the original CV.\n2. Do NOT invent new achievements, metrics, or responsibilities.\n3. Only RESTRUCTURE, REWORD, CLARIFY, and HIGHLIGHT content that already exists in the CV.\n4. Align terminology with job description keywords only where truthful.\n5. Improve ATS formatting and readability.\n6. Do NOT make any claims or guarantees about job success.\n7. Keep all content factual and verifiable from the original CV.\n\n[JOB DESCRIPTION]\n' + jobDesc + '\n\n[ORIGINAL CV]\n' + cv + '\n\nPlease provide your response in EXACTLY this format:\n\n===KEYWORD_ANALYSIS_START===\nList the top 10-15 keywords/skills from the job description.\nFormat each line as: KEYWORD | MATCHED or MISSING\n===KEYWORD_ANALYSIS_END===\n\n===OPTIMIZED_CV_START===\n[Full ATS-optimized CV in clean plain-text. Section headers: PROFESSIONAL SUMMARY, WORK EXPERIENCE, EDUCATION, SKILLS. Bullet points with - prefix.]\n===OPTIMIZED_CV_END===\n\n===COVER_LETTER_START===\n[Professional tailored cover letter. Start with Dear Hiring Team, or company name if available. 3-4 paragraphs. Sign off as [Your Name]. Under 400 words.]\n===COVER_LETTER_END===';
 }
 
-// ── Parse Gemini Response ────────────────────
+// ── Parse Response ───────────────────────────
 function parseResponse(text) {
-  const extract = (start, end) => {
+  const extract = function(start, end) {
     const s = text.indexOf(start);
     const e = text.indexOf(end);
     if (s === -1 || e === -1) return '';
     return text.slice(s + start.length, e).trim();
   };
-
-  const keywords = extract('===KEYWORD_ANALYSIS_START===', '===KEYWORD_ANALYSIS_END===');
-  const cv       = extract('===OPTIMIZED_CV_START===',     '===OPTIMIZED_CV_END===');
-  const cl       = extract('===COVER_LETTER_START===',     '===COVER_LETTER_END===');
-
-  return { keywords, cv, cl };
+  return {
+    keywords: extract('===KEYWORD_ANALYSIS_START===', '===KEYWORD_ANALYSIS_END==='),
+    cv:       extract('===OPTIMIZED_CV_START===',     '===OPTIMIZED_CV_END==='),
+    cl:       extract('===COVER_LETTER_START===',     '===COVER_LETTER_END===')
+  };
 }
 
 // ── Render Keywords ──────────────────────────
 function renderKeywords(raw) {
-  const lines = raw.split('\n').filter(l => l.includes('|'));
+  const lines = raw.split('\n').filter(function(l) { return l.includes('|'); });
   const matched = [];
   const missing = [];
 
-  lines.forEach(line => {
+  lines.forEach(function(line) {
     const parts = line.split('|');
     if (parts.length < 2) return;
-    const kw     = parts[0].trim().replace(/^[-*•]\s*/, '');
+    const kw     = parts[0].trim().replace(/^[-*•\d.]\s*/, '');
     const status = parts[1].trim().toUpperCase();
     if (status.includes('MATCH')) matched.push(kw);
     else missing.push(kw);
@@ -177,22 +141,18 @@ function renderKeywords(raw) {
   let html = '';
 
   if (matched.length) {
-    html += `<h3>✓ Keywords Found in Your CV</h3><div class="keyword-tags">`;
-    matched.forEach(k => { html += `<span class="tag matched">${escHtml(k)}</span>`; });
-    html += `</div>`;
+    html += '<h3>Keywords Found in Your CV</h3><div class="keyword-tags">';
+    matched.forEach(function(k) { html += '<span class="tag matched">' + escHtml(k) + '</span>'; });
+    html += '</div>';
   }
-
   if (missing.length) {
-    html += `<h3>△ Keywords Missing from Your CV</h3>
-    <div class="keyword-tags">`;
-    missing.forEach(k => { html += `<span class="tag missing">${escHtml(k)}</span>`; });
-    html += `</div>`;
-    html += `<p style="margin-top:14px;font-size:0.82rem;color:var(--text3);">
-      Missing keywords were <strong style="color:var(--text2)">not added</strong> to your CV — only genuinely matching experience was highlighted.</p>`;
+    html += '<h3>Keywords Missing from Your CV</h3><div class="keyword-tags">';
+    missing.forEach(function(k) { html += '<span class="tag missing">' + escHtml(k) + '</span>'; });
+    html += '</div>';
+    html += '<p style="margin-top:14px;font-size:0.82rem;color:var(--text3);">Missing keywords were <strong style="color:var(--text2)">not added</strong> to your CV — only genuinely matching experience was highlighted.</p>';
   }
-
   if (!matched.length && !missing.length) {
-    html = `<p style="color:var(--text2)">${escHtml(raw)}</p>`;
+    html = '<p style="color:var(--text2)">' + escHtml(raw) + '</p>';
   }
 
   document.getElementById('keywordContent').innerHTML = html;
@@ -202,98 +162,97 @@ function escHtml(str) {
   return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
 
-// ── Call Gemini API ──────────────────────────
-async function callGemini(apiKey, prompt) {
-  /*
-   * SECURITY NOTE:
-   * Calling the Gemini API directly from the browser exposes your API key in
-   * network requests. This is acceptable for:
-   *   • Personal / local use
-   *   • Demo / prototype purposes
-   * For production, route requests through a lightweight backend proxy, e.g.:
-   *   • Cloudflare Worker   → free tier, <5 min setup
-   *   • Vercel Edge Function → free tier
-   *   • Express.js on Node  → self-hosted
-   * The proxy receives your request, injects the server-side API key, and
-   * forwards to Google's API — keeping the key out of the browser entirely.
-   *
-   * Example Gemini API request (this exact pattern is used below):
-   *
-   * const response = await fetch(
-   *   `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${API_KEY}`,
-   *   {
-   *     method: 'POST',
-   *     headers: { 'Content-Type': 'application/json' },
-   *     body: JSON.stringify({
-   *       contents: [{ parts: [{ text: prompt }] }],
-   *       generationConfig: { temperature: 0.3, maxOutputTokens: 8192 }
-   *     })
-   *   }
-   * );
-   */
-
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
-
-  const body = {
-    contents: [
-      {
-        parts: [{ text: prompt }]
-      }
-    ],
-    generationConfig: {
-      temperature: 0.3,        // Low temp = factual, consistent output
-      maxOutputTokens: 8192,
-      topP: 0.9
-    },
-    safetySettings: [
-      { category: 'HARM_CATEGORY_HARASSMENT',        threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
-      { category: 'HARM_CATEGORY_HATE_SPEECH',       threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
-      { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' }
-    ]
-  };
-
-  const res = await fetch(url, {
+// ── Call Groq API ────────────────────────────
+/*
+ * Groq API — OpenAI-compatible, free tier available
+ * Get your key at: https://console.groq.com/keys
+ * Model used: llama-3.3-70b-versatile
+ *
+ * SECURITY NOTE:
+ * The API key is sent directly from the browser and is visible in DevTools.
+ * This is acceptable for personal use. For a public/shared deployment,
+ * proxy requests through a Cloudflare Worker or Vercel Edge Function so
+ * the key stays server-side and out of the browser entirely.
+ *
+ * Example Groq API request (OpenAI-compatible):
+ *
+ *   fetch('https://api.groq.com/openai/v1/chat/completions', {
+ *     method: 'POST',
+ *     headers: {
+ *       'Content-Type': 'application/json',
+ *       'Authorization': 'Bearer ' + API_KEY
+ *     },
+ *     body: JSON.stringify({
+ *       model: 'llama-3.3-70b-versatile',
+ *       messages: [
+ *         { role: 'system', content: 'You are a CV optimization assistant...' },
+ *         { role: 'user', content: prompt }
+ *       ],
+ *       temperature: 0.3,
+ *       max_tokens: 8192
+ *     })
+ *   });
+ */
+async function callGroq(apiKey, prompt) {
+  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body)
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + apiKey
+    },
+    body: JSON.stringify({
+      model: 'llama-3.3-70b-versatile',
+      messages: [
+        {
+          role: 'system',
+          content: 'You are a professional CV optimization assistant. You must never fabricate experience, skills, certifications, education, or any information not explicitly present in the original CV. Only restructure, reword, and highlight existing content.'
+        },
+        {
+          role: 'user',
+          content: prompt
+        }
+      ],
+      temperature: 0.3,
+      max_tokens: 8192,
+      top_p: 0.9
+    })
   });
 
   if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    const msg = err?.error?.message || `HTTP ${res.status}`;
+    const err = await res.json().catch(function() { return {}; });
+    const msg = (err && err.error && err.error.message) ? err.error.message : 'HTTP ' + res.status;
     throw new Error(msg);
   }
 
   const data = await res.json();
-  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text) throw new Error('Empty response from Gemini. Please try again.');
+  const text = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+  if (!text) throw new Error('Empty response from Groq. Please try again.');
   return text;
 }
 
-// ── Progress simulation ──────────────────────
+// ── Progress Simulation ──────────────────────
 function animateProgress(stages) {
   let i = 0;
   const fill = document.getElementById('progressFill');
   const msg  = document.getElementById('loadingMsg');
 
-  const step = () => {
+  function step() {
     if (i < stages.length) {
       msg.textContent  = stages[i].msg;
       fill.style.width = stages[i].pct + '%';
       i++;
       setTimeout(step, stages[i - 1].delay || 1200);
     }
-  };
+  }
   step();
 }
 
-// ── Main Generate Function ───────────────────
+// ── Main Generate ────────────────────────────
 async function generate() {
   hideError();
 
-  // Validate inputs
   const apiKey = document.getElementById('apiKey').value.trim();
-  if (!apiKey) { showError('Please enter your Gemini API key.'); return; }
+  if (!apiKey) { showError('Please enter your Groq API key.'); return; }
 
   const cvText = activeTab === 'paste'
     ? document.getElementById('cvText').value.trim()
@@ -309,12 +268,11 @@ async function generate() {
   const jobDesc = document.getElementById('jobDesc').value.trim();
   if (!jobDesc) { showError('Please paste the job description.'); return; }
 
-  // Hide old results
   document.getElementById('results').classList.add('hidden');
 
-  // Show loading
   const loading = document.getElementById('loading');
   loading.classList.remove('hidden');
+  document.getElementById('progressFill').style.width = '0%';
 
   const btn = document.getElementById('generateBtn');
   btn.disabled = true;
@@ -329,19 +287,17 @@ async function generate() {
 
   try {
     const prompt   = buildPrompt(cvText, jobDesc);
-    const response = await callGemini(apiKey, prompt);
+    const response = await callGroq(apiKey, prompt);
     const parsed   = parseResponse(response);
 
-    // Render outputs
     renderKeywords(parsed.keywords || '');
-    document.getElementById('cvOutput').textContent = parsed.cv  || 'No CV output generated.';
-    document.getElementById('clOutput').textContent = parsed.cl  || 'No cover letter generated.';
+    document.getElementById('cvOutput').textContent = parsed.cv || 'No CV output generated.';
+    document.getElementById('clOutput').textContent = parsed.cl || 'No cover letter generated.';
 
-    // Show results
     document.getElementById('progressFill').style.width = '100%';
     document.getElementById('loadingMsg').textContent   = 'Done!';
 
-    setTimeout(() => {
+    setTimeout(function() {
       loading.classList.add('hidden');
       const results = document.getElementById('results');
       results.classList.remove('hidden');
@@ -350,7 +306,7 @@ async function generate() {
 
   } catch (err) {
     loading.classList.add('hidden');
-    showError(`Gemini API error: ${err.message}`);
+    showError('Groq API error: ' + err.message);
     console.error(err);
   } finally {
     btn.disabled = false;
@@ -362,18 +318,17 @@ async function copyToClipboard(elementId) {
   const text = document.getElementById(elementId).textContent;
   try {
     await navigator.clipboard.writeText(text);
-    // Find the copy button in the same card
     const card = document.getElementById(elementId).closest('.card');
     const btn  = card.querySelector('.btn-sm:first-child');
     const orig = btn.textContent;
-    btn.textContent = '✓ Copied!';
+    btn.textContent = 'Copied!';
     btn.classList.add('copied');
-    setTimeout(() => {
+    setTimeout(function() {
       btn.textContent = orig;
       btn.classList.remove('copied');
     }, 1800);
-  } catch {
-    showError('Could not copy to clipboard. Please select and copy manually.');
+  } catch (e) {
+    showError('Could not copy. Please select and copy manually.');
   }
 }
 
@@ -400,7 +355,7 @@ function hideError() {
   document.getElementById('errorBox').classList.add('hidden');
 }
 
-// ── Enter key on API input ───────────────────
-document.getElementById('apiKey').addEventListener('keydown', e => {
+// ── Enter key shortcut ───────────────────────
+document.getElementById('apiKey').addEventListener('keydown', function(e) {
   if (e.key === 'Enter') document.getElementById('jobDesc').focus();
 });
