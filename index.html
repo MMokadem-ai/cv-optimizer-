@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CVForge — AI-Powered CV Optimizer</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+  <!-- Background grid -->
+  <div class="bg-grid"></div>
+  <div class="bg-glow"></div>
+
+  <header>
+    <div class="logo">
+      <span class="logo-bracket">[</span>CV<span class="logo-accent">Forge</span><span class="logo-bracket">]</span>
+    </div>
+    <p class="tagline">ATS-Optimized. AI-Powered. Authentically Yours.</p>
+  </header>
+
+  <main>
+
+    <!-- Step 1: API Key -->
+    <section class="card" id="section-key">
+      <div class="card-label">STEP 01</div>
+      <h2>Connect to Gemini</h2>
+      <p class="card-desc">Enter your Google Gemini API key. It stays in your browser — never sent to any server other than Google's API.</p>
+      <div class="input-row">
+        <input type="password" id="apiKey" placeholder="AIza••••••••••••••••••••••••••••••••••••" autocomplete="off" />
+        <button class="btn-ghost" id="toggleKey" onclick="toggleKeyVisibility()">Show</button>
+      </div>
+      <p class="hint">⚑ Get a free key at <a href="https://aistudio.google.com/app/apikey" target="_blank">aistudio.google.com</a></p>
+    </section>
+
+    <!-- Step 2: Inputs -->
+    <section class="card" id="section-inputs">
+      <div class="card-label">STEP 02</div>
+      <h2>Your CV</h2>
+
+      <div class="tab-row">
+        <button class="tab active" id="tab-upload" onclick="switchTab('upload')">Upload PDF</button>
+        <button class="tab" id="tab-paste" onclick="switchTab('paste')">Paste Text</button>
+      </div>
+
+      <div id="panel-upload" class="tab-panel">
+        <div class="dropzone" id="dropzone"
+             ondragover="handleDragOver(event)"
+             ondragleave="handleDragLeave(event)"
+             ondrop="handleDrop(event)"
+             onclick="document.getElementById('pdfInput').click()">
+          <div class="drop-icon">⬆</div>
+          <p>Drop your PDF here or <span class="link">browse</span></p>
+          <p class="drop-hint">PDF files only · Max 10MB</p>
+        </div>
+        <input type="file" id="pdfInput" accept=".pdf" hidden onchange="handleFileSelect(event)" />
+        <div id="file-status" class="file-status hidden"></div>
+      </div>
+
+      <div id="panel-paste" class="tab-panel hidden">
+        <textarea id="cvText" placeholder="Paste your full CV text here…" rows="12"></textarea>
+      </div>
+    </section>
+
+    <!-- Step 3: Job Description -->
+    <section class="card" id="section-jd">
+      <div class="card-label">STEP 03</div>
+      <h2>Job Description</h2>
+      <p class="card-desc">Paste the full job posting. The more detail, the better the optimization.</p>
+      <textarea id="jobDesc" placeholder="Paste the job description here…" rows="10"></textarea>
+    </section>
+
+    <!-- Generate Button -->
+    <div class="action-center">
+      <button class="btn-primary" id="generateBtn" onclick="generate()">
+        <span class="btn-text">Generate Optimized CV + Cover Letter</span>
+        <span class="btn-arrow">→</span>
+      </button>
+    </div>
+
+    <!-- Loading state -->
+    <div id="loading" class="loading hidden">
+      <div class="spinner"></div>
+      <p class="loading-msg" id="loadingMsg">Analyzing job description…</p>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+
+    <!-- Results -->
+    <div id="results" class="hidden">
+
+      <!-- Keyword Summary -->
+      <section class="card result-card" id="section-keywords">
+        <div class="card-label result-label">ANALYSIS</div>
+        <h2>Keyword Alignment</h2>
+        <div id="keywordContent" class="keyword-content"></div>
+      </section>
+
+      <!-- Optimized CV -->
+      <section class="card result-card" id="section-cv">
+        <div class="card-label result-label">OUTPUT 01</div>
+        <div class="result-header">
+          <h2>ATS-Optimized CV</h2>
+          <div class="btn-row">
+            <button class="btn-sm" onclick="copyToClipboard('cvOutput')">Copy</button>
+            <button class="btn-sm btn-accent" onclick="downloadText('cvOutput', 'optimized-cv.txt')">Download</button>
+          </div>
+        </div>
+        <pre id="cvOutput" class="output-pre"></pre>
+      </section>
+
+      <!-- Cover Letter -->
+      <section class="card result-card" id="section-cl">
+        <div class="card-label result-label">OUTPUT 02</div>
+        <div class="result-header">
+          <h2>Tailored Cover Letter</h2>
+          <div class="btn-row">
+            <button class="btn-sm" onclick="copyToClipboard('clOutput')">Copy</button>
+            <button class="btn-sm btn-accent" onclick="downloadText('clOutput', 'cover-letter.txt')">Download</button>
+          </div>
+        </div>
+        <pre id="clOutput" class="output-pre"></pre>
+      </section>
+
+    </div>
+
+    <!-- Error -->
+    <div id="errorBox" class="error-box hidden">
+      <span class="error-icon">✕</span>
+      <p id="errorMsg">Something went wrong.</p>
+    </div>
+
+  </main>
+
+  <footer>
+    <p>CVForge · Powered by Google Gemini · Your data never leaves your browser except to Google's API</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
