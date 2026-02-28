@@ -73,6 +73,7 @@ header {
   line-height: 1;
 }
 .logo-bracket { color: var(--text3); font-weight: 400; }
+.logo-text    { color: var(--text); }
 .logo-accent  { color: var(--accent); }
 
 .tagline {
