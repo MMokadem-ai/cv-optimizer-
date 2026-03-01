@@ -10,7 +10,6 @@
 </head>
 <body>
 
-  <!-- Background grid -->
   <div class="bg-grid"></div>
   <div class="bg-glow"></div>
 
@@ -23,28 +22,59 @@
 
   <main>
 
-    <!-- Step 1: API Key -->
+    <!-- STEP 01: Choose AI Provider -->
     <section class="card" id="section-key">
       <div class="card-label">STEP 01</div>
-      <h2>Connect to Groq</h2>
-      <p class="card-desc">Enter your Groq API key. It stays in your browser — only sent to Groq's API to generate results.</p>
-      <div class="input-row">
-        <input type="password" id="apiKey" placeholder="gsk_••••••••••••••••••••••••••••••••••••••••••••••••" autocomplete="off" />
-        <button class="btn-ghost" id="toggleKey" onclick="toggleKeyVisibility()">Show</button>
+      <h2>Connect to AI</h2>
+      <p class="card-desc">Choose your AI provider and enter your API key. It stays in your browser only.</p>
+
+      <!-- Provider Toggle -->
+      <div class="provider-row">
+        <button class="provider-btn active" id="btn-groq" onclick="switchProvider('groq')">
+          <span class="provider-icon">⚡</span>
+          <span class="provider-name">Groq</span>
+          <span class="provider-tag">Free</span>
+        </button>
+        <button class="provider-btn" id="btn-gemini" onclick="switchProvider('gemini')">
+          <span class="provider-icon">✦</span>
+          <span class="provider-name">Google Gemini</span>
+          <span class="provider-tag">Google AI Studio</span>
+        </button>
       </div>
-      <p class="hint">⚑ Get your FREE key at <a href="https://console.groq.com/keys" target="_blank">console.groq.com/keys</a></p>
+
+      <!-- Groq Panel -->
+      <div id="panel-groq" class="provider-panel">
+        <div class="input-row">
+          <input type="password" id="apiKeyGroq" placeholder="gsk_••••••••••••••••••••••••••••••••" autocomplete="off" />
+          <button class="btn-ghost" onclick="toggleVis('apiKeyGroq', this)">Show</button>
+        </div>
+        <p class="hint">⚑ Free key at <a href="https://console.groq.com/keys" target="_blank">console.groq.com/keys</a> · Model: llama-3.3-70b</p>
+      </div>
+
+      <!-- Gemini Panel -->
+      <div id="panel-gemini" class="provider-panel hidden">
+        <div class="input-row">
+          <input type="password" id="apiKeyGemini" placeholder="AIza••••••••••••••••••••••••••••••••••" autocomplete="off" />
+          <button class="btn-ghost" onclick="toggleVis('apiKeyGemini', this)">Show</button>
+        </div>
+        <p class="hint">⚑ Free key at <a href="https://aistudio.google.com/app/apikey" target="_blank">aistudio.google.com</a> · Model: gemini-2.0-flash</p>
+      </div>
     </section>
 
-    <!-- Step 2: Inputs -->
+    <!-- STEP 02: Your CV -->
     <section class="card" id="section-inputs">
       <div class="card-label">STEP 02</div>
       <h2>Your CV</h2>
 
       <div class="tab-row">
-        <button class="tab active" id="tab-upload" onclick="switchTab('upload')">Upload PDF</button>
-        <button class="tab" id="tab-paste" onclick="switchTab('paste')">Paste Text</button>
+        <button class="tab active" id="tab-upload"   onclick="switchTab('upload')">Upload PDF</button>
+        <button class="tab"        id="tab-paste"    onclick="switchTab('paste')">Paste Text</button>
+        <button class="tab"        id="tab-linkedin" onclick="switchTab('linkedin')">
+          <span class="linkedin-icon">in</span> LinkedIn
+        </button>
       </div>
 
+      <!-- PDF Upload -->
       <div id="panel-upload" class="tab-panel">
         <div class="dropzone" id="dropzone"
              ondragover="handleDragOver(event)"
@@ -59,12 +89,50 @@
         <div id="file-status" class="file-status hidden"></div>
       </div>
 
+      <!-- Paste Text -->
       <div id="panel-paste" class="tab-panel hidden">
         <textarea id="cvText" placeholder="Paste your full CV text here…" rows="12"></textarea>
       </div>
+
+      <!-- LinkedIn Import -->
+      <div id="panel-linkedin" class="tab-panel hidden">
+        <div class="linkedin-box">
+          <div class="linkedin-header">
+            <span class="linkedin-badge">in</span>
+            <div>
+              <strong>Import from LinkedIn</strong>
+              <p>Export your LinkedIn profile as PDF, then upload it above — or follow the steps below.</p>
+            </div>
+          </div>
+          <div class="linkedin-steps">
+            <div class="li-step">
+              <span class="li-num">1</span>
+              <span>Go to your <a href="https://www.linkedin.com/in/" target="_blank">LinkedIn profile</a></span>
+            </div>
+            <div class="li-step">
+              <span class="li-num">2</span>
+              <span>Click <strong>More</strong> → <strong>Save to PDF</strong></span>
+            </div>
+            <div class="li-step">
+              <span class="li-num">3</span>
+              <span>Upload the downloaded PDF using the <strong>Upload PDF</strong> tab above</span>
+            </div>
+          </div>
+          <button class="btn-linkedin" onclick="switchTab('upload')">Upload LinkedIn PDF →</button>
+        </div>
+
+        <div class="divider-or"><span>or paste your LinkedIn URL to extract public info</span></div>
+
+        <div class="input-row" style="margin-top:0">
+          <input type="text" id="linkedinUrl" placeholder="https://www.linkedin.com/in/your-profile" autocomplete="off" />
+          <button class="btn-ghost" onclick="fetchLinkedIn()">Extract</button>
+        </div>
+        <div id="linkedin-status" class="file-status hidden"></div>
+        <p class="hint" style="margin-top:10px">⚑ LinkedIn blocks direct scraping. If extraction fails, use the PDF export method above.</p>
+      </div>
     </section>
 
-    <!-- Step 3: Job Description -->
+    <!-- STEP 03: Job Description -->
     <section class="card" id="section-jd">
       <div class="card-label">STEP 03</div>
       <h2>Job Description</h2>
@@ -72,7 +140,7 @@
       <textarea id="jobDesc" placeholder="Paste the job description here…" rows="10"></textarea>
     </section>
 
-    <!-- Generate Button -->
+    <!-- Generate -->
     <div class="action-center">
       <button class="btn-primary" id="generateBtn" onclick="generate()">
         <span class="btn-text">Generate Optimized CV + Cover Letter</span>
@@ -80,7 +148,7 @@
       </button>
     </div>
 
-    <!-- Loading state -->
+    <!-- Loading -->
     <div id="loading" class="loading hidden">
       <div class="spinner"></div>
       <p class="loading-msg" id="loadingMsg">Analyzing job description…</p>
@@ -90,14 +158,12 @@
     <!-- Results -->
     <div id="results" class="hidden">
 
-      <!-- Keyword Summary -->
       <section class="card result-card" id="section-keywords">
         <div class="card-label result-label">ANALYSIS</div>
         <h2>Keyword Alignment</h2>
         <div id="keywordContent" class="keyword-content"></div>
       </section>
 
-      <!-- Optimized CV -->
       <section class="card result-card" id="section-cv">
         <div class="card-label result-label">OUTPUT 01</div>
         <div class="result-header">
@@ -110,7 +176,6 @@
         <pre id="cvOutput" class="output-pre"></pre>
       </section>
 
-      <!-- Cover Letter -->
       <section class="card result-card" id="section-cl">
         <div class="card-label result-label">OUTPUT 02</div>
         <div class="result-header">
@@ -134,7 +199,7 @@
   </main>
 
   <footer>
-    <p>CV Optimizer · Powered by Groq + Llama 3.3 70B · Your data is only sent to Groq's API</p>
+    <p>CV Optimizer · Powered by Groq (Llama 3.3) &amp; Google Gemini · Your data is only sent to your chosen API</p>
   </footer>
 
   <script src="script.js"></script>
